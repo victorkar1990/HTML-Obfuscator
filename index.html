@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Code Obfuscator by Victor</title>
+    <style>
+        :root {
+            --bg-color: #282a36;
+            --container-bg: #44475a;
+            --text-color: #f8f8f2;
+            --accent-color: #50fa7b;
+            --accent-hover: #8be9fd;
+            --input-bg: #282a36;
+            --border-color: #6272a4;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: var(--container-bg);
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: var(--accent-color);
+            letter-spacing: 1px;
+        }
+
+        p {
+            color: #ffb86c;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 8px;
+            padding: 40px 20px;
+            background-color: var(--input-bg);
+            cursor: pointer;
+            transition: border-color 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--accent-color);
+        }
+
+        .drop-zone input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(135deg, #bd93f9, #ff79c6);
+            color: #282a36;
+            font-weight: bold;
+            font-size: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(189, 147, 249, 0.3);
+            display: none; /* Hidden until file is processed */
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(189, 147, 249, 0.5);
+        }
+
+        #status {
+            margin-top: 15px;
+            font-weight: bold;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>HTML Payload Obfuscator</h2>
+    <p>Scrambles an entire HTML file into an unreadable hex array that auto-executes perfectly on load.</p>
+    
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <span id="dropText">📁 Click to Browse or Drag & Drop an HTML file</span>
+        <input type="file" id="fileInput" accept=".html" onchange="handleFile(this.files[0])">
+    </div>
+
+    <a id="downloadLink" style="text-decoration: none;">
+        <button class="btn" id="downloadBtn">Download Obfuscated File</button>
+    </a>
+
+    <div id="status"></div>
+</div>
+
+<script>
+    const dropZone = document.getElementById('dropZone');
+
+    // --- Drag and Drop Logic ---
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) {
+            handleFile(e.dataTransfer.files[0]);
+        }
+    });
+
+    // --- Processing Logic ---
+    function handleFile(file) {
+        if (!file || !file.name.endsWith('.html')) {
+            showStatus("Please select a valid .html file.", "#ff5555");
+            return;
+        }
+
+        document.getElementById('dropText').textContent = "Processing: " + file.name;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const rawHtml = e.target.result;
+            const obfuscatedHtml = packHtml(rawHtml);
+            setupDownload(obfuscatedHtml, "locked_" + file.name);
+        };
+        reader.readAsText(file);
+    }
+
+    function packHtml(html) {
+        // 1. URI Encode to handle quotes, emojis, and linebreaks perfectly
+        const safeString = encodeURIComponent(html);
+        
+        // 2. Generate a random encryption key
+        const key = Math.floor(Math.random() * 100) + 50; 
+        
+        // 3. Convert string to an XOR-scrambled hex array
+        let hexArray = [];
+        for (let i = 0; i < safeString.length; i++) {
+            let charCode = safeString.charCodeAt(i) ^ key;
+            hexArray.push("0x" + charCode.toString(16));
+        }
+        
+        const payloadData = hexArray.join(',');
+
+        // 4. Build the loader script (using obfuscated property names for 'open', 'write', 'close')
+        // We avoid writing <html> tags directly so source code looks purely like a random script.
+        const loader = `<!DOCTYPE html>
+<script>
+    var _0x29a1 = [${payloadData}];
+    var _0x9b2c = ${key};
+    var _0x38e4 = "";
+    for(var _0x7f1a=0; _0x7f1a<_0x29a1.length; _0x7f1a++){
+        _0x38e4 += String.fromCharCode(_0x29a1[_0x7f1a] ^ _0x9b2c);
+    }
+    document['\\x6f\\x70\\x65\\x6e']();
+    document['\\x77\\x72\\x69\\x74\\x65'](decodeURIComponent(_0x38e4));
+    document['\\x63\\x6c\\x6f\\x73\\x65']();
+<\/script>`;
+
+        return loader;
+    }
+
+    function setupDownload(content, filename) {
+        const blob = new Blob([content], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        
+        const downloadLink = document.getElementById('downloadLink');
+        const downloadBtn = document.getElementById('downloadBtn');
+        
+        downloadLink.href = url;
+        downloadLink.download = filename;
+        downloadBtn.style.display = 'block';
+        
+        showStatus("Success! Ready to download.", "#50fa7b");
+    }
+
+    function showStatus(message, color) {
+        const statusEl = document.getElementById('status');
+        statusEl.textContent = message;
+        statusEl.style.color = color;
+    }
+</script>
+
+</body>
+</html>
